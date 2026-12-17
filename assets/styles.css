@@ -272,7 +272,7 @@ footer b { color: var(--ink-dim); }
   table.cmp th, table.cmp td { padding: 8px 9px; }
   .hide-sm { display: none; }
   .wallet-btns { grid-template-columns: 1fr; }
-  .xref { padding: 13px 14px; gap: 10px; }
+  .xref { padding: 13px 14px; gap: 8px 10px; flex-wrap: wrap; }
   .xref-mark { font-size: 18px; }
   .xref-body b { font-size: 14.5px; }
   .xref-go { margin-left: 0; flex-basis: 100%; padding-left: 0; }

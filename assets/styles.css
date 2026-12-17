@@ -233,6 +233,23 @@ footer .foot-grid { display: flex; flex-wrap: wrap; gap: 20px 40px; justify-cont
 footer b { color: var(--ink-dim); }
 .legal { max-width: 70ch; margin-top: 14px; line-height: 1.65; }
 
+/* ---------- cross-link: Quota Autopsy ---------- */
+.xref {
+  display: flex; align-items: center; gap: 14px;
+  margin: 2px 0 4px; padding: 15px 18px;
+  border: 1px solid rgba(94, 234, 160, .3); border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--accent-soft), rgba(17, 24, 35, .4) 62%);
+  color: var(--ink); text-decoration: none;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.xref:hover, .xref:focus-visible { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+.xref-mark { font-size: 22px; line-height: 1; color: var(--accent); flex: 0 0 auto; }
+.xref-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.xref-body b { font-size: 15.5px; letter-spacing: -.01em; }
+.xref-body > span { font-size: 13px; color: var(--ink-dim); }
+.xref-go { margin-left: auto; padding-left: 6px; white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--accent); }
+
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
   .grid-2, .grid-2-even, .pack-grid { grid-template-columns: minmax(0, 1fr); }
@@ -255,6 +272,10 @@ footer b { color: var(--ink-dim); }
   table.cmp th, table.cmp td { padding: 8px 9px; }
   .hide-sm { display: none; }
   .wallet-btns { grid-template-columns: 1fr; }
+  .xref { padding: 13px 14px; gap: 10px; }
+  .xref-mark { font-size: 18px; }
+  .xref-body b { font-size: 14.5px; }
+  .xref-go { margin-left: 0; flex-basis: 100%; padding-left: 0; }
   .nav-in { height: 56px; gap: 10px; }
   .nav-cta { padding: 7px 11px; font-size: 12.5px; }
 }

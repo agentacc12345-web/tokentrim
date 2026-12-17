@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokenTrim — LLM token & monthly cost calculator, prompt compressor</title>
+<meta name="description" content="Estimate prompt tokens and monthly AI API cost across current models, compress prompts in the browser, and get the Developer AI Cost-Cutting Pack.">
+<meta property="og:title" content="TokenTrim — cut your LLM bill before the next deploy">
+<meta property="og:description" content="Token & monthly cost calculator for 15 models, client-side prompt compressor, and a $5 developer pack. Nothing you paste leaves the page.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235eeaa0'/%3E%3Ctext x='32' y='45' font-family='monospace' font-size='38' font-weight='bold' text-anchor='middle' fill='%2306220f'%3ET%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><span class="brand-mark">T</span>TokenTrim</a>
+    <nav class="nav-links">
+      <a href="#calc" data-i18n="nav.calc">Calculator</a>
+      <a href="#compress" data-i18n="nav.compress">Compressor</a>
+      <a href="#pack" data-i18n="nav.pack">Cost pack</a>
+    </nav>
+    <div class="nav-right">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" id="lang-en" aria-pressed="true">EN</button>
+        <button type="button" id="lang-ko" aria-pressed="false">한국어</button>
+      </div>
+      <a class="nav-cta" href="#pack" data-i18n="nav.cta">Pack — $5</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ============ HERO ============ -->
+  <div class="wrap hero">
+    <span class="eyebrow" data-i18n="hero.badge">Free · runs entirely in your browser</span>
+    <h1 class="hero-title" data-i18n-html="hero.title">Cut your LLM bill <em>before</em> the next deploy.</h1>
+    <p class="hero-lede" data-i18n="hero.lede">Paste a prompt, see what it costs per call and per month across 15 models, then compress it — no API key, no upload, no tracking. Built for the 80% of spend that hides in system prompts, schemas and output length.</p>
+    <div class="hero-actions">
+      <a class="btn primary" href="#calc" data-i18n="hero.cta1">Estimate my cost</a>
+      <a class="btn ghost" href="#pack" data-i18n="hero.cta2">Get the cost-cutting pack — $5 USDC</a>
+    </div>
+    <div class="hero-facts">
+      <div class="fact"><b>15</b><span data-i18n="hero.fact1">models, prices dated 2026-12-17</span></div>
+      <div class="fact"><b>0</b><span data-i18n="hero.fact2">requests sent with your text</span></div>
+      <div class="fact"><b>5 USDC</b><span data-i18n="hero.fact3">one-time pack, Base network</span></div>
+    </div>
+  </div>
+
+  <div class="wrap"><div class="ad-slot" id="ad-slot-1" data-ad-slot="AD_SLOT_PLACEHOLDER" aria-hidden="true"><span data-i18n="ad.slot">Ad slot</span></div></div>
+
+  <!-- ============ CALCULATOR ============ -->
+  <section class="block" id="calc">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="calc.kicker">01 · Token &amp; cost</div>
+        <h2 data-i18n="calc.title">What does one call actually cost?</h2>
+        <p class="sec-sub" data-i18n="calc.sub">Paste your real system prompt below, then set how often it runs. The estimate counts the whole input — system prompt, context and user turn — because that is what you are billed for.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card card-pad">
+          <label class="field" for="prompt-input" data-i18n="calc.promptLabel">Prompt / context you send on every call</label>
+          <textarea id="prompt-input" spellcheck="false" placeholder="Paste your system prompt, tool schema or retrieved context here…"></textarea>
+          <div class="chips">
+            <span class="chip"><b id="m-chars">0</b> <span data-i18n="calc.chars">chars</span></span>
+            <span class="chip"><b id="m-words">0</b> <span data-i18n="calc.words">words</span></span>
+            <span class="chip good"><b id="m-tokens">0</b> <span data-i18n="calc.tokens">tokens*</span></span>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="tiny-btn sample" data-sample="system" type="button" data-i18n="calc.sample1">Load a bloated sample</button>
+            <button class="tiny-btn sample" data-sample="schema" type="button" data-i18n="calc.sample2">Load a JSON schema</button>
+            <button class="tiny-btn" id="clear-prompt" type="button" data-i18n="calc.clear">Clear</button>
+          </div>
+          <p class="hint" data-i18n="calc.hint">* Client-side estimate (±10–15%). Bills use the provider tokenizer; treat this as a budgeting figure, not an invoice.</p>
+        </div>
+
+        <div class="card card-pad">
+          <div class="row" style="margin-bottom:12px">
+            <div class="grow">
+              <label class="field" for="model-select" data-i18n="calc.model">Model</label>
+              <select id="model-select"></select>
+            </div>
+          </div>
+          <div class="grid-2-even" style="gap:10px">
+            <div>
+              <label class="field" for="calls-day" data-i18n="calc.calls">Calls / day</label>
+              <input type="number" id="calls-day" min="0" step="1" value="2000">
+            </div>
+            <div>
+              <label class="field" for="days-month" data-i18n="calc.days">Days / month</label>
+              <input type="number" id="days-month" min="1" max="31" step="1" value="30">
+            </div>
+            <div>
+              <label class="field" for="out-tokens" data-i18n="calc.out">Output tokens / call</label>
+              <input type="number" id="out-tokens" min="0" step="50" value="500">
+            </div>
+            <div>
+              <label class="field" for="cache-hit" data-i18n="calc.cache">Cache hit %</label>
+              <input type="number" id="cache-hit" min="0" max="100" step="5" value="0">
+            </div>
+          </div>
+          <label class="opt" style="margin-top:12px">
+            <input type="checkbox" id="batch-opt">
+            <span><b data-i18n="calc.batch">Batch API (−50%)</b> — <span data-i18n="calc.batchHint">non-interactive jobs only</span></span>
+          </label>
+          <p class="hint" data-i18n="calc.cacheHint">Cache hit % = share of input tokens that repeat a stable prefix and bill at the cached rate.</p>
+        </div>
+      </div>
+
+      <div class="kpis" style="margin-top:16px">
+        <div class="kpi hl">
+          <div class="k-label" data-i18n="calc.monthly">Monthly cost</div>
+          <div class="k-val" id="k-monthly">$0.00</div>
+          <div class="k-sub" id="k-monthly-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label" data-i18n="calc.perCall">Cost per call</div>
+          <div class="k-val" id="k-percall">$0.000000</div>
+          <div class="k-sub" id="k-percall-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label" data-i18n="calc.tokensCall">Tokens per call</div>
+          <div class="k-val" id="k-tokcall">0</div>
+          <div class="k-sub" id="k-tokcall-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label" data-i18n="calc.cheapest">Cheapest model</div>
+          <div class="k-val" id="k-cheapest" style="font-size:18px">—</div>
+          <div class="k-sub" id="k-cheapest-sub">—</div>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:space-between;margin:6px 0 10px">
+        <div class="hint" style="margin:0" id="price-stamp"></div>
+        <button class="tiny-btn" id="toggle-edit" type="button" data-i18n="calc.editPrices">Edit prices</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="cmp">
+          <thead>
+            <tr>
+              <th data-i18n="tbl.model">Model</th>
+              <th data-i18n="tbl.in">In $/M</th>
+              <th data-i18n="tbl.out">Out $/M</th>
+              <th data-i18n="tbl.call">Per call</th>
+              <th data-i18n="tbl.month">Per month</th>
+              <th class="hide-sm" style="width:110px" data-i18n="tbl.relative">Relative</th>
+            </tr>
+          </thead>
+          <tbody id="cmp-body"></tbody>
+        </table>
+      </div>
+      <p class="hint" data-i18n="tbl.note">Standard list prices. “Legacy” rows are retired or superseded models kept so old estimates stay comparable — they will not run new requests. Prices can be edited and are saved in this browser only.</p>
+    </div>
+  </section>
+
+  <!-- ============ COMPRESSOR ============ -->
+  <section class="block" id="compress">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="cmp.kicker">02 · Prompt compressor</div>
+        <h2 data-i18n="cmp.title">Shrink the prompt without the LLM.</h2>
+        <p class="sec-sub" data-i18n="cmp.sub">A rule-based pass over your text: politeness, hedges, filler phrases, duplicate lines and whitespace noise. Code blocks are left untouched. Nothing is sent anywhere — the whole compressor is JavaScript on this page.</p>
+      </div>
+
+      <div class="grid-2-even">
+        <div class="card card-pad">
+          <label class="field" for="cmpr-in" data-i18n="cmp.input">Your prompt</label>
+          <textarea id="cmpr-in" spellcheck="false" placeholder="Paste the prompt you want to trim…"></textarea>
+          <div class="opts" style="margin-top:14px">
+            <label class="opt"><input type="checkbox" id="r-filler" checked><span><b data-i18n="cmp.r1">Filler &amp; politeness</b> — <span data-i18n="cmp.r1h">"please", "it is important that", "in order to" → "to"</span></span></label>
+            <label class="opt"><input type="checkbox" id="r-dedupe" checked><span><b data-i18n="cmp.r2">Duplicate lines &amp; sentences</b> — <span data-i18n="cmp.r2h">keeps the first occurrence</span></span></label>
+            <label class="opt"><input type="checkbox" id="r-space" checked><span><b data-i18n="cmp.r3">Whitespace &amp; punctuation noise</b> — <span data-i18n="cmp.r3h">double spaces, stray blank lines, " ."</span></span></label>
+            <label class="opt"><input type="checkbox" id="r-unicode" checked><span><b data-i18n="cmp.r4">Unicode normalisation</b> — <span data-i18n="cmp.r4h">curly quotes → ASCII, NFC</span></span></label>
+            <label class="opt"><input type="checkbox" id="r-articles"><span><b data-i18n="cmp.r5">Drop articles</b> — <span data-i18n="cmp.r5h">aggressive: "a/an/the", meaning usually survives</span></span></label>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+            <label class="field" for="cmpr-out" style="margin:0" data-i18n="cmp.output">Compressed</label>
+            <div class="row" style="gap:6px">
+              <button class="tiny-btn" id="copy-out" type="button" data-i18n="cmp.copy">Copy</button>
+              <button class="tiny-btn" id="dl-out" type="button" data-i18n="cmp.download">Download</button>
+            </div>
+          </div>
+          <textarea id="cmpr-out" readonly spellcheck="false" placeholder="—"></textarea>
+          <div class="chips">
+            <span class="chip"><b id="c-before">0</b> → <b id="c-after">0</b> <span data-i18n="cmp.tokens">tokens</span></span>
+            <span class="chip good"><b id="c-saved">0%</b> <span data-i18n="cmp.saved">saved</span></span>
+            <span class="chip"><b id="c-usd">$0.00</b> <span data-i18n="cmp.usd">per month at current settings</span></span>
+          </div>
+          <p class="hint" data-i18n="cmp.hint">Always diff the compressed prompt against real outputs before shipping — rules can remove a word that mattered. The monthly figure uses the prompt and settings from the calculator above.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap"><div class="ad-slot" id="ad-slot-2" data-ad-slot="AD_SLOT_PLACEHOLDER" aria-hidden="true"><span data-i18n="ad.slot">Ad slot</span></div></div>
+
+  <!-- ============ PACK ============ -->
+  <section class="block" id="pack">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="pack.kicker">03 · Paid pack</div>
+        <h2 data-i18n="pack.title">The Developer AI Cost-Cutting Pack v1</h2>
+        <p class="sec-sub" data-i18n="pack.sub">The calculator finds the waste. This is the write-up of how to remove it: contract-style prompt compression, JSON-schema slimming patterns, caching and batch layouts, a routing checklist, 12 copy-paste templates, and a measurement harness.</p>
+      </div>
+
+      <div class="pack-grid">
+        <div>
+          <div class="card card-pad">
+            <h3 style="margin:0 0 10px;font-size:16px" data-i18n="pack.insideTitle">What is inside</h3>
+            <ul class="inside">
+              <li><span class="n">01</span><span data-i18n-html="pack.i1"><b>The six cost levers</b>, ranked by payoff, with the monthly-cost formula most estimates get wrong</span></li>
+              <li><span class="n">02</span><span data-i18n-html="pack.i2"><b>System prompt compression</b> — the Contract prompt template, a 214 → 58 token worked example, and the 7 deletion rules</span></li>
+              <li><span class="n">03</span><span data-i18n-html="pack.i3"><b>JSON schema slimming</b> — six patterns, measured 478 → 173 tokens on a real extraction schema</span></li>
+              <li><span class="n">04</span><span data-i18n-html="pack.i4"><b>Caching layout</b> — stable-prefix ordering, provider notes, break-even arithmetic</span></li>
+              <li><span class="n">05</span><span data-i18n-html="pack.i5"><b>Batch JSONL template</b> with the two-stage cheap-first pattern</span></li>
+              <li><span class="n">06</span><span data-i18n-html="pack.i6"><b>Model routing</b> — router prompt, routing table and the guardrails that stop it costing more</span></li>
+              <li><span class="n">07</span><span data-i18n-html="pack.i7"><b>12 copy-paste templates</b> — extraction, summarise-to-budget, RAG with citation budget, code review, JSON repair, SQL, tests, and more</span></li>
+              <li><span class="n">08</span><span data-i18n-html="pack.i8"><b>Measurement harness</b> — minimal instrumentation, eval prompt, cost per passing answer</span></li>
+              <li><span class="n">09</span><span data-i18n-html="pack.i9"><b>30-minute checklist</b> you can run on a live product this afternoon</span></li>
+            </ul>
+          </div>
+
+          <div class="card card-pad" style="margin-top:16px">
+            <h3 style="margin:0 0 4px;font-size:16px" data-i18n="pack.freeTitle">Free preview — 3 of the templates</h3>
+            <p class="hint" style="margin:0 0 12px" data-i18n="pack.freeSub">These three are fully readable. The pack contains nine more plus the write-ups above.</p>
+
+            <details class="tpl">
+              <summary data-i18n="pack.p1">Contract system prompt (the compression template)</summary>
+              <pre>ROLE: &lt;one line: job + domain&gt;
+TASK: &lt;one line: what to produce, every call&gt;
+IN: &lt;fields you will always receive&gt;
+RULES:
+- &lt;hard constraint&gt;
+- &lt;hard constraint&gt;
+- &lt;hard constraint&gt;
+OUT: &lt;format spec, exact&gt;
+FAIL: &lt;what to do with missing/invalid input&gt;</pre>
+            </details>
+
+            <details class="tpl">
+              <summary data-i18n="pack.p2">Short-key JSON schema (biggest single saving)</summary>
+              <pre>// before — 412 tokens on every call
+{"type":"object","properties":{
+  "invoice_number":{"type":"string"},
+  "customer_full_name":{"type":"string"},
+  "invoice_total_amount":{"type":"number"},
+  "currency_code":{"type":"string","description":"ISO 4217"},
+  "line_items":{"type":"array","items":{...}}}}
+
+// after — 148 tokens, same validation power
+{"type":"object","properties":{
+  "n":{"type":"string"},"c":{"type":"string"},
+  "t":{"type":"number"},"cur":{"type":"string"},
+  "li":{"type":"array","items":{...}}}}
+// map in code: n=invoice_number, c=customer_full_name, …</pre>
+            </details>
+
+            <details class="tpl">
+              <summary data-i18n="pack.p3">Insurance: strict extraction template</summary>
+              <pre>ROLE: extractor
+TASK: extract fields from the document
+RULES:
+- use only text present in the document
+- unknown value: null, never guess
+- omit empty fields
+OUT: single JSON object, no prose, no code fence
+FIELDS: {{field spec}}
+DOC:
+"""
+{{document}}
+"""</pre>
+            </details>
+          </div>
+        </div>
+
+        <!-- price / payment -->
+        <div class="card card-pad price-card" id="pay">
+          <div class="price-top">
+            <span class="price-amt">$5</span>
+            <span class="price-cur">USDC</span>
+          </div>
+          <p class="price-note" data-i18n="pay.note">One-time payment on Base. No subscription, no account, no email. The download unlocks in this browser once the transfer is verified on-chain.</p>
+          <button class="btn primary" id="scroll-pay" type="button" style="width:100%" data-i18n="pay.cta">Pay 5 USDC on Base</button>
+
+          <div class="paybox">
+            <dl class="kv">
+              <dt data-i18n="pay.network">Network</dt><dd>Base (chainId 8453)</dd>
+              <dt data-i18n="pay.asset">Asset</dt><dd>USDC</dd>
+              <dt data-i18n="pay.amount">Amount</dt><dd><span id="pay-amount">5.00</span> USDC</dd>
+              <dt data-i18n="pay.to">To</dt><dd><span id="pay-addr">0x7e00EB1D9723593FA9368494F745663a19755216</span><button class="tiny-btn copy-btn" data-copy="0x7e00EB1D9723593FA9368494F745663a19755216" type="button" data-i18n="pay.copy">copy</button></dd>
+              <dt data-i18n="pay.token">USDC token</dt><dd><span class="mono" style="font-size:11.5px">0x8335…2913</span></dd>
+            </dl>
+
+            <div class="qr-wrap">
+              <img id="pay-qr" alt="USDC transfer QR code for Base" src="assets/qr.svg">
+              <div class="qr-cap" data-i18n="pay.qr">Scan with a Base-compatible wallet. The code is an EIP-681 USDC transfer for exactly 5 USDC to the address above.</div>
+            </div>
+
+            <div class="wallet-btns">
+              <a class="btn ghost" id="wallet-coinbase" target="_blank" rel="noopener" data-i18n="pay.wallet1">Open in Coinbase Wallet</a>
+              <a class="btn ghost" id="wallet-metamask" target="_blank" rel="noopener" data-i18n="pay.wallet2">Open in MetaMask</a>
+            </div>
+            <p class="hint" data-i18n="pay.walletHint">If the deep link does not open, copy the address and send 5 USDC on Base from any wallet. Leave the network on Base — USDC sent on another chain cannot be recovered here.</p>
+
+            <div class="verify">
+              <label class="field" for="tx-hash" data-i18n="pay.txLabel">Transaction hash (after you send)</label>
+              <div class="row">
+                <input class="grow" type="text" id="tx-hash" spellcheck="false" autocomplete="off" placeholder="0x… 64 hex characters">
+                <button class="btn primary" id="verify-btn" type="button" data-i18n="pay.verify">Verify</button>
+              </div>
+              <div class="status" id="verify-status"></div>
+              <div class="unlocked" id="unlocked">
+                <h4 data-i18n="pay.okTitle">Payment verified — pack unlocked</h4>
+                <p id="unlock-detail"></p>
+                <button class="btn primary" id="download-pack" type="button" style="width:100%" data-i18n="pay.download">Download the pack (.md)</button>
+                <p class="hint" style="margin-top:8px" data-i18n="pay.okHint">Save it somewhere durable — this browser keeps the unlock, but the link is tied to your purchase record here.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="hint" style="margin-top:14px" data-i18n="pack.terms">Digital product: download is available immediately after on-chain verification. Because delivery is instant and copyable, refunds are not offered once the file is downloaded. Licence: one buyer, unlimited use in your own projects; no redistribution or resale of the pack itself.</p>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="block" id="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-kicker" data-i18n="faq.kicker">04 · Notes</div>
+        <h2 data-i18n="faq.title">How this works, honestly</h2>
+      </div>
+      <div class="grid-2-even">
+        <div class="card card-pad">
+          <h3 style="margin:0 0 8px;font-size:15px" data-i18n="faq.q1">Is my prompt uploaded anywhere?</h3>
+          <p class="hint" style="margin:0" data-i18n="faq.a1">No. Both the calculator and the compressor are static JavaScript. Nothing you type leaves the page; there is no backend and no analytics call with your text. The only network request this site can make is the Base RPC lookup when you press Verify.</p>
+        </div>
+        <div class="card card-pad">
+          <h3 style="margin:0 0 8px;font-size:15px" data-i18n="faq.q2">How accurate is the token estimate?</h3>
+          <p class="hint" style="margin:0" data-i18n="faq.a2">It is a heuristic: Latin text around 4 characters per token, Hangul around 1.6, digits in groups of three, punctuation counted separately. Expect ±10–15% against the provider tokenizer. It is built for budgeting and for comparing prompts, which is where the savings are.</p>
+        </div>
+        <div class="card card-pad">
+          <h3 style="margin:0 0 8px;font-size:15px" data-i18n="faq.q3">Why prices dated 2026-12-17?</h3>
+          <p class="hint" style="margin:0" data-i18n="faq.a3">Because list prices move. Every row was read from the provider pricing page on that date, legacy rows are marked, and the table is editable so you can keep using it after a price change. Gemini 3.8 Flash, for example, doubles on 2027-01-01.</p>
+        </div>
+        <div class="card card-pad">
+          <h3 style="margin:0 0 8px;font-size:15px" data-i18n="faq.q4">Do I need the pack to use the tools?</h3>
+          <p class="hint" style="margin:0" data-i18n="faq.a4">No. The calculator and compressor are free and always will be. The pack is the written playbook — the templates, patterns and measurement harness — for people who want the fixes without deriving them again.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div><b>TokenTrim</b> · <span data-i18n="foot.tag">LLM cost tooling</span></div>
+      <div data-i18n="foot.prices">Prices: standard tier, verified 2026-12-17</div>
+    </div>
+    <p class="legal" data-i18n="foot.legal">Prices, model names and token counts are provided for budgeting and are not a bill or a quote from any provider. The token estimate is approximate. Model availability changes without notice; legacy rows are labelled and cannot be used for new requests. This page collects no personal data and stores only your own calculator settings in this browser.</p>
+  </div>
+</footer>
+
+<script src="assets/models.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
